@@ -6,6 +6,7 @@ import com.autodiag.service.ChineseVehicleService;
 import com.autodiag.service.VinDecodingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -14,6 +15,7 @@ import java.util.*;
 @Controller
 @RequestMapping("/")
 @RequiredArgsConstructor
+@Slf4j
 public class DiagnosisController {
 
     private final DiagnosisService diagnosisService;
@@ -43,22 +45,45 @@ public class DiagnosisController {
         String vin = request.get("vin");
         Map<String, String> response = new HashMap<>();
 
-        if (vin == null || vin.length() != 17) {
+        log.info("Decoding VIN request: {}", vin);
+
+        // Проверка VIN
+        if (vin == null || vin.isEmpty()) {
             response.put("success", "false");
-            response.put("message", "VIN должен содержать 17 символов");
+            response.put("message", "VIN не может быть пустым");
             return response;
         }
 
-        var vehicleInfo = vinDecodingService.decodeVin(vin);
+        if (vin.length() != 17) {
+            response.put("success", "false");
+            response.put("message", "VIN должен содержать 17 символов. Сейчас: " + vin.length());
+            return response;
+        }
+
+        // Проверка на допустимые символы
+        if (!vin.matches("[A-HJ-NPR-Z0-9]{17}")) {
+            response.put("success", "false");
+            response.put("message", "VIN содержит недопустимые символы. Разрешены: цифры и заглавные буквы (кроме I, O, Q)");
+            return response;
+        }
+
+        // Декодирование VIN
+        Optional<VinDecodingService.VehicleInfo> vehicleInfo = vinDecodingService.decodeVin(vin);
+
         if (vehicleInfo.isPresent()) {
+            VinDecodingService.VehicleInfo info = vehicleInfo.get();
             response.put("success", "true");
-            response.put("brand", vehicleInfo.get().getMake());
-            response.put("year", vehicleInfo.get().getModelYear());
-            response.put("model", vehicleInfo.get().getModel() != null ? vehicleInfo.get().getModel() : "");
+            response.put("brand", info.getMake() != null ? info.getMake() : "Не определена");
+            response.put("year", info.getModelYear() != null ? info.getModelYear() : "Не определен");
+            response.put("model", info.getModel() != null ? info.getModel() : "");
+            response.put("vin", vin);
+            log.info("VIN decoded successfully: brand={}, year={}", info.getMake(), info.getModelYear());
         } else {
             response.put("success", "false");
-            response.put("message", "VIN не распознан. Проверьте правильность ввода.");
+            response.put("message", "VIN не распознан. Убедитесь, что VIN принадлежит китайскому автомобилю (Chery, Geely, Haval, Changan, BYD и др.)");
+            log.warn("VIN decoding failed for: {}", vin);
         }
+
         return response;
     }
 
@@ -71,21 +96,27 @@ public class DiagnosisController {
                            @RequestParam(required = false) String year,
                            Model modelAttr) {
 
+        log.info("Diagnose request: inputMethod={}, errorCode={}, vin={}, brand={}, model={}, year={}",
+                inputMethod, errorCode, vin, brand, model, year);
+
         DiagnosticRequest request = new DiagnosticRequest();
         request.setErrorCode(errorCode);
 
         if ("VIN".equals(inputMethod) && vin != null && !vin.isEmpty()) {
             // Если ввели VIN, пытаемся получить марку и год
-            var vehicleInfo = vinDecodingService.decodeVin(vin);
+            Optional<VinDecodingService.VehicleInfo> vehicleInfo = vinDecodingService.decodeVin(vin);
             if (vehicleInfo.isPresent()) {
                 request.setBrand(vehicleInfo.get().getMake());
                 request.setYear(vehicleInfo.get().getModelYear());
+                log.info("VIN decoded: brand={}, year={}", vehicleInfo.get().getMake(), vehicleInfo.get().getModelYear());
+            } else {
+                log.warn("Could not decode VIN: {}", vin);
             }
-            request.setModel(""); // Модель из VIN не определяем
+            request.setModel("");
         } else {
             // Ручной ввод
             request.setBrand(brand);
-            request.setModel(model);
+            request.setModel(model != null ? model : "");
             request.setYear(year);
         }
 
@@ -94,6 +125,7 @@ public class DiagnosisController {
         modelAttr.addAttribute("diagnosis", response);
         modelAttr.addAttribute("errorCode", errorCode);
         modelAttr.addAttribute("inputMethod", inputMethod);
+        modelAttr.addAttribute("enteredVin", vin);
 
         return "result";
     }
@@ -109,5 +141,24 @@ public class DiagnosisController {
             result.add(brand);
         }
         return result;
+    }
+
+    @GetMapping("/api/vin-info")
+    @ResponseBody
+    public Map<String, String> getVinInfo(@RequestParam String vin) {
+        Map<String, String> response = new HashMap<>();
+
+        Optional<VinDecodingService.VehicleInfo> vehicleInfo = vinDecodingService.decodeVin(vin);
+
+        if (vehicleInfo.isPresent()) {
+            response.put("success", "true");
+            response.put("brand", vehicleInfo.get().getMake());
+            response.put("year", vehicleInfo.get().getModelYear());
+        } else {
+            response.put("success", "false");
+            response.put("message", "VIN не распознан");
+        }
+
+        return response;
     }
 }

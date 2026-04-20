@@ -32,6 +32,31 @@
             color: white;
             padding: 30px;
             text-align: center;
+            position: relative;
+        }
+
+        .language-switch {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .lang-btn {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid white;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .lang-btn:hover {
+            background: rgba(255,255,255,0.3);
         }
 
         .content {
@@ -124,8 +149,12 @@
 <body>
 <div class="container">
     <div class="header">
-        <h1>🔧 Результат диагностики</h1>
-        <p>Расшифровка кода ошибки</p>
+        <div class="language-switch">
+            <a href="?lang=ru" class="lang-btn">РУС</a>
+            <a href="?lang=en" class="lang-btn">ENG</a>
+        </div>
+        <h1 id="reportTitle">🔧 Результат диагностики</h1>
+        <p id="reportSubtitle">Расшифровка кода ошибки</p>
     </div>
 
     <div class="content">
@@ -135,41 +164,99 @@
         </div>
 
         <div class="info-card vehicle-info">
-            <h3>🚗 Информация об автомобиле</h3>
-            <p><strong>Марка:</strong> <span th:text="${diagnosis.brand}"></span></p>
-            <p th:if="${diagnosis.model != null}"><strong>Модель:</strong> <span th:text="${diagnosis.model}"></span></p>
-            <p th:if="${diagnosis.year != null}"><strong>Год:</strong> <span th:text="${diagnosis.year}"></span></p>
-            <p><strong>Тип кода:</strong>
+            <h3 id="vehicleInfoTitle">🚗 Информация об автомобиле</h3>
+            <p><strong id="brandLabel">Марка:</strong> <span th:text="${diagnosis.brand}"></span></p>
+            <p th:if="${diagnosis.model != null}"><strong id="modelLabel">Модель:</strong> <span th:text="${diagnosis.model}"></span></p>
+            <p th:if="${diagnosis.year != null}"><strong id="yearLabel">Год:</strong> <span th:text="${diagnosis.year}"></span></p>
+            <p><strong id="codeTypeLabel">Тип кода:</strong>
                 <span th:text="${diagnosis.isGenericCode} ? 'Общий код OBD-II' : 'Специфичный код производителя'"></span>
             </p>
         </div>
 
         <div class="info-card">
-            <h3>📋 Описание</h3>
+            <h3 id="descriptionTitle">📋 Описание</h3>
             <p th:text="${diagnosis.description}"></p>
         </div>
 
         <div class="info-card" th:if="${diagnosis.possibleCauses != null}">
-            <h3>🔍 Возможные причины</h3>
+            <h3 id="causesTitle">🔍 Возможные причины</h3>
             <pre th:text="${diagnosis.possibleCauses}"></pre>
         </div>
 
         <div class="info-card" th:if="${diagnosis.recommendations != null}">
-            <h3>🛠️ Рекомендации по устранению</h3>
+            <h3 id="recommendationsTitle">🛠️ Рекомендации по устранению</h3>
             <pre th:text="${diagnosis.recommendations}"></pre>
         </div>
 
         <div class="info-card warning" th:if="${diagnosis.additionalNotes != null}">
-            <h3>ℹ️ Дополнительная информация</h3>
+            <h3 id="additionalTitle">ℹ️ Дополнительная информация</h3>
             <p th:text="${diagnosis.additionalNotes}"></p>
         </div>
 
         <p style="text-align: center; color: #999; font-size: 12px; margin-top: 20px;">
-            Диагностика выполнена: <span th:text="${#temporals.format(diagnosis.timestamp, 'yyyy-MM-dd HH:mm:ss')}"></span>
+            <span id="diagnosisTimeLabel">Диагностика выполнена</span>:
+            <span th:text="${#temporals.format(diagnosis.timestamp, 'yyyy-MM-dd HH:mm:ss')}"></span>
         </p>
 
-        <a href="/" class="btn-primary">🔧 Диагностировать другой код</a>
+        <a href="/" class="btn-primary" id="newDiagnosisBtn">🔧 Диагностировать другой код</a>
     </div>
 </div>
+
+<script>
+    const texts = {
+        ru: {
+            reportTitle: '🔧 Результат диагностики',
+            reportSubtitle: 'Расшифровка кода ошибки',
+            vehicleInfoTitle: '🚗 Информация об автомобиле',
+            brandLabel: 'Марка:',
+            modelLabel: 'Модель:',
+            yearLabel: 'Год:',
+            codeTypeLabel: 'Тип кода:',
+            descriptionTitle: '📋 Описание',
+            causesTitle: '🔍 Возможные причины',
+            recommendationsTitle: '🛠️ Рекомендации по устранению',
+            additionalTitle: 'ℹ️ Дополнительная информация',
+            diagnosisTimeLabel: 'Диагностика выполнена',
+            newDiagnosisBtn: '🔧 Диагностировать другой код'
+        },
+        en: {
+            reportTitle: '🔧 Diagnostic Report',
+            reportSubtitle: 'Error Code Decoder',
+            vehicleInfoTitle: '🚗 Vehicle Information',
+            brandLabel: 'Make:',
+            modelLabel: 'Model:',
+            yearLabel: 'Year:',
+            codeTypeLabel: 'Code Type:',
+            descriptionTitle: '📋 Description',
+            causesTitle: '🔍 Possible Causes',
+            recommendationsTitle: '🛠️ Recommendations',
+            additionalTitle: 'ℹ️ Additional Information',
+            diagnosisTimeLabel: 'Diagnosis performed',
+            newDiagnosisBtn: '🔧 Diagnose Another Code'
+        }
+    };
+
+    function getCurrentLang() {
+        const urlParams = new URLSearchParams(window.location.search);
+        return urlParams.get('lang') === 'en' ? 'en' : 'ru';
+    }
+
+    const lang = getCurrentLang();
+    const t = texts[lang];
+
+    document.getElementById('reportTitle').innerHTML = t.reportTitle;
+    document.getElementById('reportSubtitle').innerHTML = t.reportSubtitle;
+    document.getElementById('vehicleInfoTitle').innerHTML = t.vehicleInfoTitle;
+    document.getElementById('brandLabel').innerHTML = t.brandLabel;
+    document.getElementById('modelLabel').innerHTML = t.modelLabel;
+    document.getElementById('yearLabel').innerHTML = t.yearLabel;
+    document.getElementById('codeTypeLabel').innerHTML = t.codeTypeLabel;
+    document.getElementById('descriptionTitle').innerHTML = t.descriptionTitle;
+    document.getElementById('causesTitle').innerHTML = t.causesTitle;
+    document.getElementById('recommendationsTitle').innerHTML = t.recommendationsTitle;
+    document.getElementById('additionalTitle').innerHTML = t.additionalTitle;
+    document.getElementById('diagnosisTimeLabel').innerHTML = t.diagnosisTimeLabel;
+    document.getElementById('newDiagnosisBtn').innerHTML = t.newDiagnosisBtn;
+</script>
 </body>
 </html>

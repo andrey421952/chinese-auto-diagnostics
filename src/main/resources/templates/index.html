@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -32,6 +32,38 @@
             color: white;
             padding: 30px;
             text-align: center;
+            position: relative;
+        }
+
+        .language-switch {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .lang-btn {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid white;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .lang-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: scale(1.05);
+        }
+
+        .lang-btn.active {
+            background: white;
+            color: #e94560;
+            border-color: white;
         }
 
         .header h1 {
@@ -101,7 +133,7 @@
             display: none;
         }
 
-        button[type="submit"], .btn-primary {
+        button[type="submit"] {
             width: 100%;
             padding: 15px;
             background: linear-gradient(135deg, #e94560 0%, #0f3460 100%);
@@ -114,7 +146,7 @@
             transition: transform 0.2s;
         }
 
-        button[type="submit"]:hover, .btn-primary:hover {
+        button[type="submit"]:hover {
             transform: translateY(-2px);
         }
 
@@ -123,6 +155,10 @@
             margin-bottom: 15px;
             width: auto;
             padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
         }
 
         .error-code-input {
@@ -194,22 +230,34 @@
             .content {
                 padding: 20px;
             }
+            .language-switch {
+                top: 10px;
+                right: 10px;
+            }
+            .lang-btn {
+                padding: 3px 10px;
+                font-size: 12px;
+            }
         }
     </style>
 </head>
 <body>
 <div class="container">
     <div class="header">
-        <h1>🔧 Диагностика китайских автомобилей</h1>
-        <p>Расшифровка кодов OBD-II для Chery, Geely, Haval, Changan и других</p>
+        <div class="language-switch">
+            <a href="?lang=ru" class="lang-btn" id="langRu">РУС</a>
+            <a href="?lang=en" class="lang-btn" id="langEn">ENG</a>
+        </div>
+        <h1 id="title">🔧 Диагностика китайских автомобилей</h1>
+        <p id="subtitle">Расшифровка кодов OBD-II для Chery, Geely, Haval, Changan и других</p>
     </div>
 
     <div class="content">
         <div class="method-selector">
-            <button type="button" class="method-btn active" onclick="selectMethod('vin')">
+            <button type="button" class="method-btn active" onclick="selectMethod('vin')" id="vinBtn">
                 🔍 По VIN номеру
             </button>
-            <button type="button" class="method-btn" onclick="selectMethod('manual')">
+            <button type="button" class="method-btn" onclick="selectMethod('manual')" id="manualBtn">
                 📝 Ручной ввод
             </button>
         </div>
@@ -218,17 +266,16 @@
             <!-- VIN форма -->
             <div id="vinForm" class="vin-form">
                 <div class="form-group">
-                    <label>VIN номер автомобиля</label>
+                    <label id="vinLabel">VIN номер автомобиля</label>
                     <input type="text"
                            name="vin"
                            id="vin"
-                           placeholder="Введите 17-значный VIN (например, LGWFF7A57MB123456)"
+                           placeholder="Введите 17-значный VIN"
                            maxlength="17"
-                           pattern="[A-HJ-NPR-Z0-9]{17}"
-                           title="VIN должен содержать 17 символов (цифры и заглавные буквы)">
-                    <small class="code-pattern">VIN находится на торпедо или стойке водительской двери</small>
+                           pattern="[A-HJ-NPR-Z0-9]{17}">
+                    <small class="code-pattern" id="vinHint">VIN находится на торпедо или стойке водительской двери</small>
                 </div>
-                <button type="button" class="btn-secondary" onclick="decodeVin()">
+                <button type="button" class="btn-secondary" onclick="decodeVin()" id="decodeVinBtn">
                     🔍 Расшифровать VIN
                 </button>
                 <div id="vinResult" class="vin-result"></div>
@@ -237,67 +284,185 @@
             <!-- Ручная форма -->
             <div id="manualForm" class="manual-form hidden">
                 <div class="form-group">
-                    <label>Марка автомобиля</label>
+                    <label id="brandLabel">Марка автомобиля</label>
                     <select name="brand" id="brand">
-                        <option value="">Выберите марку...</option>
+                        <option value="" id="brandDefaultOption">Выберите марку...</option>
                         <option th:each="brand : ${brands}" th:value="${brand.key}" th:text="${brand.value}"></option>
                     </select>
                 </div>
 
                 <div class="form-group">
-                    <label>Год выпуска</label>
+                    <label id="yearLabel">Год выпуска</label>
                     <select name="year" id="year">
-                        <option value="">Выберите год...</option>
+                        <option value="" id="yearDefaultOption">Выберите год...</option>
                         <option th:each="year : ${years}" th:value="${year}" th:text="${year}"></option>
                     </select>
                 </div>
 
                 <div class="form-group">
-                    <label>Модель</label>
+                    <label id="modelLabel">Модель</label>
                     <select name="model" id="model" disabled>
-                        <option value="">Сначала выберите марку</option>
+                        <option value="" id="modelDefaultOption">Сначала выберите марку</option>
                     </select>
                 </div>
             </div>
 
-            <!-- Скрытое поле для метода ввода -->
             <input type="hidden" name="inputMethod" id="inputMethod" value="VIN">
 
-            <!-- Поле для кода ошибки -->
             <div class="error-code-input">
-                <h3>🔴 Введите код ошибки</h3>
+                <h3 id="errorCodeTitle">🔴 Введите код ошибки</h3>
                 <div class="form-group">
                     <input type="text"
                            name="errorCode"
                            id="errorCode"
-                           placeholder="например, P0301, P0420, P0171"
+                           placeholder="например, P0301, P0420"
                            pattern="[PBCU][0-9]{4}"
                            required>
-                    <small class="code-pattern">Формат: буква (P/B/C/U) + 4 цифры (например, P0301)</small>
+                    <small class="code-pattern" id="errorCodeHint">Формат: буква (P/B/C/U) + 4 цифры (например, P0301)</small>
                 </div>
             </div>
 
-            <button type="submit">🔧 Расшифровать код ошибки</button>
+            <button type="submit" id="diagnoseBtn">🔧 Расшифровать код ошибки</button>
         </form>
 
-        <div class="supported-brands">
+        <div class="supported-brands" id="supportedBrands">
             <strong>Поддерживаемые марки:</strong> Chery, Omoda, Jaecoo, Changan, Geely, Haval, GWM, Tank, Jetour, Exeed, DFM, FAW, BAIC, Voyah, BYD, NIO, XPENG, Li Auto, Zeekr, Lifan, MG, Wuling
         </div>
 
         <div id="loading" class="loading">
             <div class="spinner"></div>
-            <p>Выполняется диагностика...</p>
+            <p id="loadingText">Выполняется диагностика...</p>
         </div>
     </div>
 </div>
 
 <script>
+    // Тексты для переключения языка
+    const texts = {
+        ru: {
+            title: '🔧 Диагностика китайских автомобилей',
+            subtitle: 'Расшифровка кодов OBD-II для Chery, Geely, Haval, Changan и других',
+            vinBtn: '🔍 По VIN номеру',
+            manualBtn: '📝 Ручной ввод',
+            vinLabel: 'VIN номер автомобиля',
+            vinPlaceholder: 'Введите 17-значный VIN',
+            vinHint: 'VIN находится на торпедо или стойке водительской двери',
+            decodeVinBtn: '🔍 Расшифровать VIN',
+            brandLabel: 'Марка автомобиля',
+            brandDefaultOption: 'Выберите марку...',
+            yearLabel: 'Год выпуска',
+            yearDefaultOption: 'Выберите год...',
+            modelLabel: 'Модель',
+            modelDefaultOption: 'Сначала выберите марку',
+            errorCodeTitle: '🔴 Введите код ошибки',
+            errorCodePlaceholder: 'например, P0301, P0420',
+            errorCodeHint: 'Формат: буква (P/B/C/U) + 4 цифры (например, P0301)',
+            diagnoseBtn: '🔧 Расшифровать код ошибки',
+            loadingText: 'Выполняется диагностика...',
+            supportedBrands: 'Поддерживаемые марки: Chery, Omoda, Jaecoo, Changan, Geely, Haval, GWM, Tank, Jetour, Exeed, DFM, FAW, BAIC, Voyah, BYD, NIO, XPENG, Li Auto, Zeekr, Lifan, MG, Wuling'
+        },
+        en: {
+            title: '🔧 Chinese Auto Diagnostics',
+            subtitle: 'OBD-II Code Decoder for Chery, Geely, Haval, Changan and more',
+            vinBtn: '🔍 Scan by VIN',
+            manualBtn: '📝 Manual Entry',
+            vinLabel: 'Vehicle Identification Number (VIN)',
+            vinPlaceholder: 'Enter 17-character VIN',
+            vinHint: 'VIN is usually found on the dashboard or driver\'s door jamb',
+            decodeVinBtn: '🔍 Decode VIN',
+            brandLabel: 'Vehicle Make',
+            brandDefaultOption: 'Select make...',
+            yearLabel: 'Year',
+            yearDefaultOption: 'Select year...',
+            modelLabel: 'Model',
+            modelDefaultOption: 'First select make',
+            errorCodeTitle: '🔴 Enter Error Code',
+            errorCodePlaceholder: 'e.g., P0301, P0420',
+            errorCodeHint: 'Format: Letter (P/B/C/U) + 4 digits (e.g., P0301)',
+            diagnoseBtn: '🔧 Diagnose Error Code',
+            loadingText: 'Diagnosing...',
+            supportedBrands: 'Supported brands: Chery, Omoda, Jaecoo, Changan, Geely, Haval, GWM, Tank, Jetour, Exeed, DFM, FAW, BAIC, Voyah, BYD, NIO, XPENG, Li Auto, Zeekr, Lifan, MG, Wuling'
+        }
+    };
+
+    // Функция смены языка
+    function setLanguage(lang) {
+        const t = texts[lang];
+        if (!t) return;
+
+        document.getElementById('title').innerHTML = t.title;
+        document.getElementById('subtitle').innerHTML = t.subtitle;
+        document.getElementById('vinBtn').innerHTML = t.vinBtn;
+        document.getElementById('manualBtn').innerHTML = t.manualBtn;
+        document.getElementById('vinLabel').innerHTML = t.vinLabel;
+        document.getElementById('vin').placeholder = t.vinPlaceholder;
+        document.getElementById('vinHint').innerHTML = t.vinHint;
+        document.getElementById('decodeVinBtn').innerHTML = t.decodeVinBtn;
+        document.getElementById('brandLabel').innerHTML = t.brandLabel;
+        document.getElementById('brandDefaultOption').innerHTML = t.brandDefaultOption;
+        document.getElementById('yearLabel').innerHTML = t.yearLabel;
+        document.getElementById('yearDefaultOption').innerHTML = t.yearDefaultOption;
+        document.getElementById('modelLabel').innerHTML = t.modelLabel;
+        document.getElementById('modelDefaultOption').innerHTML = t.modelDefaultOption;
+        document.getElementById('errorCodeTitle').innerHTML = t.errorCodeTitle;
+        document.getElementById('errorCode').placeholder = t.errorCodePlaceholder;
+        document.getElementById('errorCodeHint').innerHTML = t.errorCodeHint;
+        document.getElementById('diagnoseBtn').innerHTML = t.diagnoseBtn;
+        document.getElementById('loadingText').innerHTML = t.loadingText;
+        document.getElementById('supportedBrands').innerHTML = `<strong>${lang === 'ru' ? 'Поддерживаемые марки:' : 'Supported brands:'}</strong> ${t.supportedBrands.replace('Поддерживаемые марки: ', '').replace('Supported brands: ', '')}`;
+
+        // Обновляем активную кнопку
+        document.getElementById('langRu').classList.remove('active');
+        document.getElementById('langEn').classList.remove('active');
+        if (lang === 'ru') {
+            document.getElementById('langRu').classList.add('active');
+        } else {
+            document.getElementById('langEn').classList.add('active');
+        }
+
+        // Сохраняем язык в localStorage
+        localStorage.setItem('language', lang);
+    }
+
+    // Определяем текущий язык из URL
+    function getCurrentLang() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const lang = urlParams.get('lang');
+        if (lang && (lang === 'ru' || lang === 'en')) {
+            return lang;
+        }
+        const saved = localStorage.getItem('language');
+        if (saved && (saved === 'ru' || saved === 'en')) {
+            return saved;
+        }
+        return 'ru';
+    }
+
+    // Инициализация языка
+    const currentLang = getCurrentLang();
+    setLanguage(currentLang);
+
+    // Обработчики кнопок языка
+    document.getElementById('langRu').addEventListener('click', function(e) {
+        e.preventDefault();
+        setLanguage('ru');
+        window.location.search = '?lang=ru';
+    });
+
+    document.getElementById('langEn').addEventListener('click', function(e) {
+        e.preventDefault();
+        setLanguage('en');
+        window.location.search = '?lang=en';
+    });
+
     // Переключение между методами ввода
     function selectMethod(method) {
         const vinForm = document.getElementById('vinForm');
         const manualForm = document.getElementById('manualForm');
         const buttons = document.querySelectorAll('.method-btn');
         const inputMethod = document.getElementById('inputMethod');
+        const currentLang = getCurrentLang();
+        const t = texts[currentLang];
 
         if (method === 'vin') {
             vinForm.classList.remove('hidden');
@@ -305,10 +470,9 @@
             buttons[0].classList.add('active');
             buttons[1].classList.remove('active');
             inputMethod.value = 'VIN';
-            // Очищаем поля ручного ввода
             document.getElementById('brand').value = '';
             document.getElementById('year').value = '';
-            document.getElementById('model').innerHTML = '<option value="">Сначала выберите марку</option>';
+            document.getElementById('model').innerHTML = `<option value="">${t.modelDefaultOption}</option>`;
             document.getElementById('model').disabled = true;
         } else {
             vinForm.classList.add('hidden');
@@ -316,7 +480,6 @@
             buttons[0].classList.remove('active');
             buttons[1].classList.add('active');
             inputMethod.value = 'MANUAL';
-            // Очищаем VIN поле и результат
             document.getElementById('vin').value = '';
             document.getElementById('vinResult').style.display = 'none';
         }
@@ -326,24 +489,23 @@
     async function decodeVin() {
         const vin = document.getElementById('vin').value;
         const vinResult = document.getElementById('vinResult');
+        const currentLang = getCurrentLang();
 
         if (!vin || vin.length !== 17) {
-            vinResult.innerHTML = '<strong>⚠️ Ошибка</strong><br>VIN должен содержать 17 символов';
+            vinResult.innerHTML = `<strong>⚠️ ${currentLang === 'ru' ? 'Ошибка' : 'Error'}</strong><br>${currentLang === 'ru' ? 'VIN должен содержать 17 символов' : 'VIN must be 17 characters'}`;
             vinResult.className = 'vin-result error';
             vinResult.style.display = 'block';
             return;
         }
 
-        vinResult.innerHTML = '<strong>⏳ Загрузка...</strong><br>Расшифровка VIN...';
+        vinResult.innerHTML = `<strong>⏳ ${currentLang === 'ru' ? 'Загрузка...' : 'Loading...'}</strong><br>${currentLang === 'ru' ? 'Расшифровка VIN...' : 'Decoding VIN...'}`;
         vinResult.className = 'vin-result';
         vinResult.style.display = 'block';
 
         try {
             const response = await fetch('/api/decode-vin', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ vin: vin })
             });
 
@@ -351,51 +513,47 @@
 
             if (result.success === 'true') {
                 vinResult.innerHTML = `
-                    <strong>✅ Информация об автомобиле:</strong><br>
-                    📌 Марка: ${result.brand || 'Не определена'}<br>
-                    📅 Год: ${result.year || 'Не определен'}<br>
-                    ${result.model ? `🚗 Модель: ${result.model}<br>` : ''}
-                    <small style="display: block; margin-top: 10px;">Марка автоматически подставлена для диагностики</small>
+                    <strong>✅ ${currentLang === 'ru' ? 'Информация об автомобиле:' : 'Vehicle Information:'}</strong><br>
+                    📌 ${currentLang === 'ru' ? 'Марка' : 'Make'}: ${result.brand || (currentLang === 'ru' ? 'Не определена' : 'Unknown')}<br>
+                    📅 ${currentLang === 'ru' ? 'Год' : 'Year'}: ${result.year || (currentLang === 'ru' ? 'Не определен' : 'Unknown')}<br>
+                    <small style="display: block; margin-top: 10px;">${currentLang === 'ru' ? 'Марка автоматически подставлена для диагностики' : 'Make automatically set for diagnosis'}</small>
                 `;
                 vinResult.className = 'vin-result';
 
-                // Автоматически устанавливаем марку в скрытое поле
                 if (result.brand) {
-                    const brandField = document.createElement('input');
-                    brandField.type = 'hidden';
-                    brandField.name = 'brand';
+                    let brandField = document.querySelector('input[name="brand"]');
+                    if (!brandField) {
+                        brandField = document.createElement('input');
+                        brandField.type = 'hidden';
+                        brandField.name = 'brand';
+                        document.getElementById('diagnosisForm').appendChild(brandField);
+                    }
                     brandField.value = result.brand;
-                    document.getElementById('diagnosisForm').appendChild(brandField);
-                }
-                if (result.year) {
-                    const yearField = document.createElement('input');
-                    yearField.type = 'hidden';
-                    yearField.name = 'year';
-                    yearField.value = result.year;
-                    document.getElementById('diagnosisForm').appendChild(yearField);
                 }
             } else {
-                vinResult.innerHTML = `<strong>⚠️ ${result.message || 'Не удалось распознать VIN'}</strong><br>Пожалуйста, проверьте правильность ввода или выберите марку вручную.`;
+                vinResult.innerHTML = `<strong>⚠️ ${result.message || (currentLang === 'ru' ? 'Не удалось распознать VIN' : 'Failed to decode VIN')}</strong>`;
                 vinResult.className = 'vin-result error';
             }
         } catch (error) {
-            vinResult.innerHTML = `<strong>❌ Ошибка при расшифровке VIN</strong><br>${error.message}`;
+            vinResult.innerHTML = `<strong>❌ ${currentLang === 'ru' ? 'Ошибка при расшифровке VIN' : 'Error decoding VIN'}</strong><br>${error.message}`;
             vinResult.className = 'vin-result error';
         }
     }
 
-    // Загрузка моделей при выборе марки (для ручного ввода)
+    // Загрузка моделей
     document.getElementById('brand').addEventListener('change', async function() {
         const brand = this.value;
         const modelSelect = document.getElementById('model');
+        const currentLang = getCurrentLang();
+        const t = texts[currentLang];
 
         if (!brand) {
-            modelSelect.innerHTML = '<option value="">Сначала выберите марку</option>';
+            modelSelect.innerHTML = `<option value="">${t.modelDefaultOption}</option>`;
             modelSelect.disabled = true;
             return;
         }
 
-        modelSelect.innerHTML = '<option value="">Загрузка моделей...</option>';
+        modelSelect.innerHTML = `<option value="">${currentLang === 'ru' ? 'Загрузка моделей...' : 'Loading models...'}</option>`;
         modelSelect.disabled = true;
 
         try {
@@ -404,7 +562,7 @@
             const models = data.models || [];
 
             if (models.length > 0) {
-                modelSelect.innerHTML = '<option value="">Выберите модель...</option>';
+                modelSelect.innerHTML = `<option value="">${currentLang === 'ru' ? 'Выберите модель...' : 'Select model...'}</option>`;
                 models.forEach(model => {
                     const option = document.createElement('option');
                     option.value = model;
@@ -413,17 +571,16 @@
                 });
                 modelSelect.disabled = false;
             } else {
-                modelSelect.innerHTML = '<option value="">Модели не найдены</option>';
+                modelSelect.innerHTML = `<option value="">${currentLang === 'ru' ? 'Модели не найдены' : 'No models found'}</option>`;
                 modelSelect.disabled = true;
             }
         } catch (error) {
-            console.error('Ошибка загрузки моделей:', error);
-            modelSelect.innerHTML = '<option value="">Ошибка загрузки</option>';
+            console.error('Error loading models:', error);
+            modelSelect.innerHTML = `<option value="">${currentLang === 'ru' ? 'Ошибка загрузки' : 'Error loading'}</option>`;
             modelSelect.disabled = true;
         }
     });
 
-    // Показ загрузки при отправке формы
     document.getElementById('diagnosisForm').addEventListener('submit', function() {
         document.getElementById('loading').style.display = 'block';
     });
