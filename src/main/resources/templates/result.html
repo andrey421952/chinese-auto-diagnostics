@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Результат диагностики</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #e94560 0%, #0f3460 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .code-badge {
+            background: #f0f0f0;
+            border-left: 5px solid #e94560;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+        }
+
+        .code-badge h2 {
+            color: #e94560;
+            font-size: 2em;
+            font-family: monospace;
+        }
+
+        .info-card {
+            background: #f9f9f9;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .info-card h3 {
+            color: #0f3460;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 10px;
+        }
+
+        .severity {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #e94560 0%, #0f3460 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-top: 20px;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+        }
+
+        .vehicle-info {
+            background: #e8f5e9;
+            border-left: 5px solid #4CAF50;
+        }
+
+        .warning {
+            background: #fff3e0;
+            border-left: 5px solid #ff9800;
+        }
+
+        pre {
+            white-space: pre-wrap;
+            font-family: inherit;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                margin: 10px;
+            }
+            .content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🔧 Результат диагностики</h1>
+        <p>Расшифровка кода ошибки</p>
+    </div>
+
+    <div class="content">
+        <div class="code-badge">
+            <h2 th:text="'Код ошибки: ' + ${diagnosis.errorCode}"></h2>
+            <div th:utext="${diagnosis.severity}" class="severity"></div>
+        </div>
+
+        <div class="info-card vehicle-info">
+            <h3>🚗 Информация об автомобиле</h3>
+            <p><strong>Марка:</strong> <span th:text="${diagnosis.brand}"></span></p>
+            <p th:if="${diagnosis.model != null}"><strong>Модель:</strong> <span th:text="${diagnosis.model}"></span></p>
+            <p th:if="${diagnosis.year != null}"><strong>Год:</strong> <span th:text="${diagnosis.year}"></span></p>
+            <p><strong>Тип кода:</strong>
+                <span th:text="${diagnosis.isGenericCode} ? 'Общий код OBD-II' : 'Специфичный код производителя'"></span>
+            </p>
+        </div>
+
+        <div class="info-card">
+            <h3>📋 Описание</h3>
+            <p th:text="${diagnosis.description}"></p>
+        </div>
+
+        <div class="info-card" th:if="${diagnosis.possibleCauses != null}">
+            <h3>🔍 Возможные причины</h3>
+            <pre th:text="${diagnosis.possibleCauses}"></pre>
+        </div>
+
+        <div class="info-card" th:if="${diagnosis.recommendations != null}">
+            <h3>🛠️ Рекомендации по устранению</h3>
+            <pre th:text="${diagnosis.recommendations}"></pre>
+        </div>
+
+        <div class="info-card warning" th:if="${diagnosis.additionalNotes != null}">
+            <h3>ℹ️ Дополнительная информация</h3>
+            <p th:text="${diagnosis.additionalNotes}"></p>
+        </div>
+
+        <p style="text-align: center; color: #999; font-size: 12px; margin-top: 20px;">
+            Диагностика выполнена: <span th:text="${#temporals.format(diagnosis.timestamp, 'yyyy-MM-dd HH:mm:ss')}"></span>
+        </p>
+
+        <a href="/" class="btn-primary">🔧 Диагностировать другой код</a>
+    </div>
+</div>
+</body>
+</html>
